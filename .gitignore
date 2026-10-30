@@ -1,0 +1,29 @@
+# Environments
+.env
+venv/
+backend/venv/
+node_modules/
+frontend/node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+.pytest_cache/
+
+# Vite / Frontend build
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+backend/backups/
+fitmanage.db
+
+# OS files
+.DS_Store
+Thumbs.db
