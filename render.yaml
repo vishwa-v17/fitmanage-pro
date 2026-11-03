@@ -42,3 +42,4 @@ databases:
     user: fitmanage_admin
     region: oregon
     plan: starter # Starter plan includes persistent SSD storage and automated daily backups
+

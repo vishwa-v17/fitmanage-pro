@@ -62,15 +62,34 @@
 
 ---
 
-## 3. Critical Data Persistence Guarantees
+## 3. Critical Data Persistence & Long-Term Retention Policy
 
-FitManage Pro was built with data preservation as the highest priority:
+FitManage Pro was built with data preservation as the highest priority. All administrator accounts, member records, uploaded photos, membership plans, payment transactions, renewal history, and gym settings remain stored indefinitely unless an authorized administrator explicitly requests their deletion.
 
-1. **Session Independence**: Database records are completely decoupled from admin authentication tokens and session lifecycles. Logging out, session expiration (e.g., after 30 minutes or 2 days), or logging back in never modifies or removes gym records.
-2. **PostgreSQL Relational Storage**: All entities (members, membership plans, audit renewal periods, payment transactions, and receipts) are persisted directly to relational tables with foreign keys and database transactions.
-3. **Soft Deletions (Archival)**: Deleting a member marks `is_archived = True`. Associated membership periods and financial payments remain permanently preserved in PostgreSQL and can be reviewed or restored at any time.
-4. **Relational Constraints**: `ondelete='RESTRICT'` constraints prevent cascading deletion of financial history.
-5. **Survives Server Restarts & Redeployments**: The database runs independently of the backend container runtime. Restarting or redeploying the backend reconnects to the persistent database without resetting tables.
+### Zero Automatic Deletion Policy
+The application **NEVER** automatically deletes data based on:
+- Admin logout.
+- Login session expiration.
+- 30 minutes of inactivity.
+- 2 days of inactivity.
+- 1 month of inactivity.
+- 6 months of inactivity.
+- 1 year of inactivity.
+- Multi-year inactivity.
+- Membership expiration.
+- A member not visiting the gym.
+- Website restart or redeployment.
+
+### Architectural Retention Mechanisms:
+1. **Session Independence**: Database records are completely decoupled from admin authentication tokens and session lifecycles. Token expiration merely invalidates client authorization (returning HTTP 401); it never alters or purges PostgreSQL records.
+2. **Persistent Production PostgreSQL Storage**: All entities (admins, members, plans, renewal audit periods, payments, settings) are persisted directly to relational tables with foreign keys and database transactions.
+3. **No Automatic TTL or Background Purges**: There are zero TTL rules, cron cleanup tasks, or automatic deletion scripts configured in the codebase.
+4. **Accessible Expired Memberships & Financial Ledgers**: Expired memberships remain fully queryable under expired filters. Their entire payment history and printable/PDF receipts remain accessible indefinitely.
+5. **Soft Deletions (Archival)**: Ordinary member removal uses soft-deletion (`is_archived = True`, with a mandatory reason). Associated membership periods and payments are permanently retained and can be unarchived at any time.
+6. **Relational Protection**: Foreign keys use `ondelete='RESTRICT'`, actively preventing any deletion of members or plans that have associated financial payments or membership history.
+7. **Persistent Object Storage for Photos**: Profile photos are uploaded to S3-compatible persistent storage (AWS S3, Cloudflare R2), with durable URLs recorded in PostgreSQL. Photos do not rely on ephemeral deployment filesystems.
+8. **Startup & Deployment Safety**: Application startup hooks execute `CREATE TABLE IF NOT EXISTS` via SQLAlchemy and Alembic migrations. They **never** drop, truncate, or re-create production tables upon boot or redeployment.
+9. **Automated Backups & Point-in-Time Recovery**: Includes automated database backup utilities (`backend/backup_db.py`) and verified disaster recovery restoration (`backend/restore_db.py`).
 
 ---
 
@@ -218,9 +237,20 @@ All test suites passed 100%:
 - `test_scenario_10_verify_admin_account_and_password_hash_stored`: **PASSED** (Argon2id hash verification and SQL row verification)
 - `test_scenario_11_automated_backup_and_recovery_verification`: **PASSED** (Full backup restored into clean instance, exact records verified)
 
+### Suite 3: Mandatory Long-Term Data Retention Policy (`test_long_term_retention.py`)
+- `test_01_no_scheduled_auto_deletion_or_ttl_rules`: **PASSED** (Verified schema integrity, absence of TTL rules, non-cascade foreign keys)
+- `test_02_create_initial_admin_and_seed_comprehensive_records`: **PASSED** (Seeded admin, plans, members with S3 photos, and payments)
+- `test_03_inactivity_simulation_30m_2d_1mo_6mo_1yr_3yr`: **PASSED** (Verified 0 records deleted across simulated inactivity of 30m, 2d, 1mo, 6mo, 1yr, 3yr; verified admin re-login and 100% record retrieval)
+- `test_04_expired_memberships_remain_stored_and_accessible_indefinitely`: **PASSED** (Expired memberships remain fully accessible along with payment receipts and PDF downloads)
+- `test_05_soft_deletion_archival_preserves_records_and_history`: **PASSED** (Soft delete preserves financial transactions and allows clean unarchival)
+- `test_06_persistent_object_storage_photo_url_retention`: **PASSED** (Permanent S3 object storage URLs persist across reboots)
+- `test_07_startup_and_redeploy_safety_never_resets_tables`: **PASSED** (Simulated 5 successive boot cycles with non-destructive DDL)
+- `test_08_database_backup_and_recovery_verification`: **PASSED** (Automated backup created, disaster recovery database restored, 100% data fidelity verified)
+
 ---
 
 ## 9. Known Hosting Plan Limitations & Paid Services Notice
 
 - **Render Free PostgreSQL vs Starter**: Free databases on Render expire and are deleted after 30 days of inactivity. **For a real gym with permanent records, the paid Render PostgreSQL Starter plan ($7/mo) or AWS RDS / Neon is required.**
 - **Object Storage**: Free tiers of AWS S3 (5GB free for 12 months) or Cloudflare R2 (10GB free permanently with $0 egress) are ideal for member photo storage.
+

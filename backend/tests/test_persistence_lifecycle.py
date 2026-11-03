@@ -58,9 +58,15 @@ app.dependency_overrides[get_db] = get_test_db
 def clean_start():
     # Only clean at the very beginning of the test suite
     if os.path.exists(PERSISTENT_TEST_DB):
-        os.remove(PERSISTENT_TEST_DB)
+        try:
+            os.remove(PERSISTENT_TEST_DB)
+        except Exception:
+            pass
     Base.metadata.create_all(bind=engine)
+    app.dependency_overrides[get_db] = get_test_db
     yield
+    engine.dispose()
+    app.dependency_overrides.pop(get_db, None)
     # Clean up after all tests complete
     if os.path.exists(PERSISTENT_TEST_DB):
         try:
@@ -475,3 +481,4 @@ class TestDataPersistenceScenarios:
                 os.remove(test_restore_target)
             if os.path.exists(backup_file):
                 os.remove(backup_file)
+
