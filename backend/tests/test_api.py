@@ -125,6 +125,12 @@ class TestGymManagementSystem:
         """6. Add membership plans."""
         headers = {"Authorization": f"Bearer {TestGymManagementSystem.admin_token}"}
         
+        # Switch to KEEP_FULL_HISTORY mode to verify full history preservation in this suite
+        client.put("/api/settings/retention-mode", json={
+            "mode": "KEEP_FULL_HISTORY",
+            "confirm": True
+        }, headers=headers)
+
         # List plans (seeds default plans)
         res = client.get("/api/plans", headers=headers)
         assert res.status_code == 200

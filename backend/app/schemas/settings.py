@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Literal
 from pydantic import BaseModel, Field, ConfigDict
 
 class GymSettingsResponse(BaseModel):
@@ -17,6 +17,9 @@ class GymSettingsResponse(BaseModel):
     receipt_prefix: str
     receipt_footer_note: str
     whatsapp_reminder_template: str
+    email_reminder_template: str
+    payment_retention_mode: str
+    retention_mode_updated_at: Optional[datetime] = None
     updated_at: datetime
 
 class GymSettingsUpdate(BaseModel):
@@ -31,3 +34,15 @@ class GymSettingsUpdate(BaseModel):
     receipt_prefix: Optional[str] = None
     receipt_footer_note: Optional[str] = None
     whatsapp_reminder_template: Optional[str] = None
+    email_reminder_template: Optional[str] = None
+
+class RetentionModeUpdateRequest(BaseModel):
+    mode: Literal["CURRENT_CYCLE_ONLY", "KEEP_FULL_HISTORY"]
+    confirm: bool = Field(..., description="Explicit administrator acknowledgment of data deletion consequences")
+    reason: Optional[str] = None
+
+class RetentionModeChangeResponse(BaseModel):
+    success: bool
+    mode: str
+    message: str
+    updated_at: datetime

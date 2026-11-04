@@ -21,6 +21,8 @@ import { Payments } from './pages/Payments';
 import { ExpiringSoon } from './pages/ExpiringSoon';
 import { ExpiredMembers } from './pages/ExpiredMembers';
 import { OutstandingFees } from './pages/OutstandingFees';
+import { Renewals } from './pages/Renewals';
+import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 import { Member } from './types';
 import { Loader2 } from 'lucide-react';
@@ -117,6 +119,15 @@ const ProtectedLayout: React.FC<{
               }
             />
             <Route
+              path="/renewals"
+              element={
+                <Renewals
+                  onOpenRenewalModal={onOpenRenewalModal}
+                  onOpenReminderModal={onOpenReminderModal}
+                />
+              }
+            />
+            <Route
               path="/expiring-soon"
               element={
                 <ExpiringSoon
@@ -143,6 +154,7 @@ const ProtectedLayout: React.FC<{
                 />
               }
             />
+            <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

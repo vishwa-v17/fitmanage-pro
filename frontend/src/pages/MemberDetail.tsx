@@ -18,7 +18,9 @@ import {
   Dumbbell,
   Loader2,
   Printer,
-  X
+  X,
+  Trash2,
+  ShieldCheck
 } from 'lucide-react';
 import api from '../api/client';
 import { Member } from '../types';
@@ -60,6 +62,10 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
   // Archive modal
   const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+
+  // Photo removal modal
+  const [isRemovePhotoOpen, setIsRemovePhotoOpen] = useState(false);
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
 
   const fetchMember = async () => {
     setIsLoading(true);
@@ -129,6 +135,21 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
     }
   };
 
+  const handleDeletePhoto = async () => {
+    if (!member) return;
+    setIsRemovingPhoto(true);
+    try {
+      await api.delete(`/members/${member.id}/photo`);
+      setIsRemovePhotoOpen(false);
+      fetchMember();
+    } catch (err: any) {
+      console.error('Delete photo failed:', err);
+      alert(err.response?.data?.detail || 'Failed to remove member photo.');
+    } finally {
+      setIsRemovingPhoto(false);
+    }
+  };
+
   const handleDownloadPdf = async (paymentId: number, receiptNo: string) => {
     try {
       const response = await api.get(`/payments/${paymentId}/receipt/pdf`, {
@@ -192,9 +213,20 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
           <div className="flex items-center gap-5">
-            <div className="w-20 h-20 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
+            <div className="relative group w-20 h-20 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
               {member.photo_url ? (
-                <img src={member.photo_url} alt={member.full_name} className="w-full h-full object-cover" />
+                <>
+                  <img src={member.photo_url} alt={member.full_name} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setIsRemovePhotoOpen(true)}
+                    className="absolute inset-0 bg-slate-950/65 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold cursor-pointer"
+                    title="Remove Photo from Cloud Storage"
+                  >
+                    <Trash2 className="w-4 h-4 mb-0.5 text-rose-300" />
+                    <span>Remove</span>
+                  </button>
+                </>
               ) : (
                 <Users className="w-8 h-8 text-slate-400" />
               )}
@@ -397,9 +429,15 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
               <Receipt className="w-4 h-4 text-emerald-600" />
               <h3 className="text-sm font-bold text-slate-800">Financial Payments Ledger</h3>
             </div>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-              {member.payments?.length || 0} transactions
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                Protected Ledger
+              </span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                {member.payments?.length || 0} transactions
+              </span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -600,6 +638,18 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
         isLoading={isArchiving}
         onConfirm={handleArchiveToggle}
         onCancel={() => setIsArchiveConfirmOpen(false)}
+      />
+
+      {/* Confirmation Modal for Photo Removal */}
+      <ConfirmModal
+        isOpen={isRemovePhotoOpen}
+        title="Remove Member Photo"
+        message="Are you sure you want to permanently delete this member's profile photo from Cloudinary storage? The member will revert to the default avatar."
+        confirmLabel="Remove Photo"
+        isDestructive={true}
+        isLoading={isRemovingPhoto}
+        onConfirm={handleDeletePhoto}
+        onCancel={() => setIsRemovePhotoOpen(false)}
       />
     </div>
   );

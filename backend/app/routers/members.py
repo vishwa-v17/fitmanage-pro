@@ -11,6 +11,7 @@ from backend.app.models.membership_period import MembershipPeriod
 from backend.app.models.payment import Payment
 from backend.app.models.admin import Admin
 from backend.app.models.settings import GymSettings
+from backend.app.models.audit_log import AuditLog
 from backend.app.schemas.member import (
     MemberCreate, MemberUpdate, MemberResponse, MemberDetailResponse,
     MemberArchiveRequest, MemberRenewalRequest, MembershipPeriodResponse
@@ -28,10 +29,26 @@ def generate_member_code(db: Session) -> str:
     return f"MEM-{next_id:04d}"
 
 def generate_receipt_number(db: Session, prefix: str = "FMP-") -> str:
-    """Generates unique sequential receipt number e.g. FMP-2026-0001."""
+    """Generates strictly unique sequential receipt number e.g. FMP-2026-0001."""
     year = get_today_local().year
-    count_today_year = db.query(Payment).count() + 1
-    return f"{prefix}{year}-{count_today_year:04d}"
+    gym_settings = db.query(GymSettings).first()
+    if gym_settings:
+        gym_settings.last_receipt_sequence = (gym_settings.last_receipt_sequence or 0) + 1
+        db.flush()
+        seq = gym_settings.last_receipt_sequence
+    else:
+        seq = db.query(Payment).count() + 1
+
+    receipt_no = f"{prefix}{year}-{seq:04d}"
+    while db.query(Payment).filter(Payment.receipt_number == receipt_no).first() is not None:
+        if gym_settings:
+            gym_settings.last_receipt_sequence += 1
+            seq = gym_settings.last_receipt_sequence
+        else:
+            seq += 1
+        receipt_no = f"{prefix}{year}-{seq:04d}"
+
+    return receipt_no
 
 def enrich_member_response(member: Member, today: date) -> dict:
     """Enriches member model with calculated live statuses and balances."""
@@ -360,12 +377,24 @@ def renew_membership(
     if not plan:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Selected plan not found")
 
+    # 1. Outstanding balance check for Mode A / Financial Protection
+    unresolved_payments = db.query(Payment).filter(
+        Payment.member_id == member.id,
+        Payment.balance_due > Decimal("0.00")
+    ).all()
+    unresolved_total = sum((p.balance_due for p in unresolved_payments), Decimal("0.00"))
+
+    if unresolved_total > Decimal("0.00") and not renewal_in.resolve_outstanding_confirmed and not renewal_in.carry_forward_balance:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Member has an outstanding balance of ₹{unresolved_total}. Please resolve or explicitly carry forward this balance before renewing."
+        )
+
     today = get_today_local()
 
     # Determine start date
     start_date = renewal_in.start_date
     if not start_date:
-        # Check latest period
         latest_period = None
         if member.periods:
             sorted_periods = sorted(member.periods, key=lambda p: p.expiry_date, reverse=True)
@@ -392,6 +421,7 @@ def renew_membership(
     db.add(new_period)
     db.flush()
 
+    created_payment = None
     if renewal_in.record_payment and renewal_in.amount_paid and renewal_in.amount_paid > 0:
         gym_settings = db.query(GymSettings).first()
         prefix = gym_settings.receipt_prefix if gym_settings else "FMP-"
@@ -399,10 +429,18 @@ def renew_membership(
 
         amount_paid = renewal_in.amount_paid
         total_due = plan.fee
+        if renewal_in.carry_forward_balance and unresolved_total > 0:
+            total_due += unresolved_total
+            # Mark old partial payments as carried forward so they don't remain double-counted
+            for up in unresolved_payments:
+                up.notes = f"{up.notes or ''} [Balance carried forward to renewal #{receipt_no}]".strip()
+                up.balance_due = Decimal("0.00")
+                up.status = "COMPLETED"
+
         balance_due = max(Decimal("0.00"), total_due - amount_paid)
         pay_status = "COMPLETED" if balance_due == 0 else "PARTIAL"
 
-        payment = Payment(
+        created_payment = Payment(
             receipt_number=receipt_no,
             member_id=member.id,
             membership_period_id=new_period.id,
@@ -416,12 +454,80 @@ def renew_membership(
             status=pay_status,
             created_by_admin_id=current_admin.id
         )
-        db.add(payment)
+        db.add(created_payment)
+        db.flush()
+
+    # 2. Apply Payment History Retention Mode
+    gym_settings = db.query(GymSettings).first()
+    retention_mode = gym_settings.payment_retention_mode if gym_settings else "CURRENT_CYCLE_ONLY"
+    purged_count = 0
+
+    if retention_mode == "CURRENT_CYCLE_ONLY" and created_payment is not None:
+        # Purge only eligible SETTLED previous payments for this member (never delete unpaid balances!)
+        previous_settled = db.query(Payment).filter(
+            Payment.member_id == member.id,
+            Payment.id != created_payment.id,
+            Payment.balance_due == Decimal("0.00")
+        ).all()
+
+        for old_p in previous_settled:
+            db.add(AuditLog(
+                action="PAYMENT_PURGED_CYCLE",
+                entity_type="PAYMENT",
+                entity_id=old_p.id,
+                details=f"Mode A (Current Cycle Only) purged settled payment receipt #{old_p.receipt_number} of ₹{old_p.amount_paid} upon renewal.",
+                performed_by_admin_id=current_admin.id,
+                performed_by_name=current_admin.full_name,
+                created_at=datetime.now(timezone.utc)
+            ))
+            db.delete(old_p)
+            purged_count += 1
+
+    # Record renewal audit log
+    db.add(AuditLog(
+        action="MEMBERSHIP_RENEWED",
+        entity_type="MEMBER",
+        entity_id=member.id,
+        details=f"Renewed with {plan.name} from {start_date} to {expiry_date}. Amount paid: ₹{renewal_in.amount_paid or 0}. Mode: {retention_mode}. Purged {purged_count} previous records.",
+        performed_by_admin_id=current_admin.id,
+        performed_by_name=current_admin.full_name,
+        created_at=datetime.now(timezone.utc)
+    ))
 
     db.commit()
     db.refresh(member)
 
     return get_member_detail(member_id, db, current_admin)
+
+@router.delete("/{member_id}/photo", response_model=MemberResponse)
+def delete_member_photo(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Removes the member's profile photo from storage and database."""
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+
+    old_url = member.photo_url
+    if old_url:
+        storage_service.delete_photo(old_url)
+        member.photo_url = None
+        db.add(AuditLog(
+            action="MEMBER_PHOTO_REMOVED",
+            entity_type="MEMBER",
+            entity_id=member.id,
+            details=f"Profile photo removed for member {member.full_name} ({member.member_code}).",
+            performed_by_admin_id=current_admin.id,
+            performed_by_name=current_admin.full_name,
+            created_at=datetime.now(timezone.utc)
+        ))
+        db.commit()
+        db.refresh(member)
+
+    today = get_today_local()
+    return enrich_member_response(member, today)
 
 @router.post("/{member_id}/archive", response_model=MemberResponse)
 def archive_member(
@@ -441,6 +547,17 @@ def archive_member(
     member.is_archived = True
     member.archived_at = datetime.now(timezone.utc)
     member.archive_reason = archive_in.archive_reason.strip()
+
+    db.add(AuditLog(
+        action="MEMBER_ARCHIVED",
+        entity_type="MEMBER",
+        entity_id=member.id,
+        details=f"Member {member.full_name} ({member.member_code}) archived. Reason: {member.archive_reason}",
+        performed_by_admin_id=current_admin.id,
+        performed_by_name=current_admin.full_name,
+        created_at=datetime.now(timezone.utc)
+    ))
+
     db.commit()
     db.refresh(member)
 
@@ -461,6 +578,17 @@ def unarchive_member(
     member.is_archived = False
     member.archived_at = None
     member.archive_reason = None
+
+    db.add(AuditLog(
+        action="MEMBER_UNARCHIVED",
+        entity_type="MEMBER",
+        entity_id=member.id,
+        details=f"Member {member.full_name} ({member.member_code}) restored to active status.",
+        performed_by_admin_id=current_admin.id,
+        performed_by_name=current_admin.full_name,
+        created_at=datetime.now(timezone.utc)
+    ))
+
     db.commit()
     db.refresh(member)
 

@@ -28,6 +28,10 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'UPI' | 'Bank Transfer' | 'Card' | 'Other'>('UPI');
   const [transactionReference, setTransactionReference] = useState<string>('');
 
+  // Outstanding balance handling
+  const [carryForward, setCarryForward] = useState<boolean>(false);
+  const [acknowledgeOutstanding, setAcknowledgeOutstanding] = useState<boolean>(false);
+
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,6 +100,8 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
         start_date: startDate,
         notes: notes.trim() || undefined,
         record_payment: recordPayment,
+        carry_forward_balance: carryForward,
+        resolve_outstanding_confirmed: acknowledgeOutstanding || carryForward,
       };
 
       if (recordPayment && amountPaid) {
@@ -157,6 +163,54 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
               <span className="font-bold text-emerald-700">{member.membership_status}</span>
             </div>
           </div>
+
+          {/* Outstanding Balance Warning & Carry Forward Options */}
+          {Number(member.outstanding_balance) > 0 && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs space-y-2">
+              <div className="flex items-center gap-2 text-amber-900 font-semibold">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Unpaid Balance Detected: ₹{Number(member.outstanding_balance).toLocaleString('en-IN')}</span>
+              </div>
+              <p className="text-[11px] text-amber-800">
+                Mode A protects unpaid records and will not purge them silently. Please select how to handle this balance:
+              </p>
+              <div className="space-y-1.5 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer text-amber-950 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={carryForward}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setCarryForward(checked);
+                      if (checked) {
+                        setAcknowledgeOutstanding(true);
+                        const plan = plans.find((p) => p.id.toString() === selectedPlanId);
+                        const baseFee = plan ? Number(plan.fee) : 0;
+                        setAmountPaid((baseFee + Number(member.outstanding_balance)).toFixed(2));
+                      } else {
+                        const plan = plans.find((p) => p.id.toString() === selectedPlanId);
+                        if (plan) setAmountPaid(plan.fee.toString());
+                      }
+                    }}
+                    className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Carry forward balance into this renewal (Adds ₹{Number(member.outstanding_balance).toFixed(2)} to total due)</span>
+                </label>
+
+                {!carryForward && (
+                  <label className="flex items-center gap-2 cursor-pointer text-amber-950">
+                    <input
+                      type="checkbox"
+                      checked={acknowledgeOutstanding}
+                      onChange={(e) => setAcknowledgeOutstanding(e.target.checked)}
+                      className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Acknowledge existing unpaid balance without carrying forward</span>
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-4">
             <div>

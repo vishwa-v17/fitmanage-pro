@@ -5,6 +5,7 @@ from backend.app.models.plan import MembershipPlan
 from backend.app.models.member import Member
 from backend.app.models.membership_period import MembershipPeriod
 from backend.app.models.payment import Payment
+from backend.app.models.audit_log import AuditLog
 
 __all__ = [
     "Base",
@@ -14,5 +15,6 @@ __all__ = [
     "Member",
     "MembershipPeriod",
     "Payment",
+    "AuditLog",
 ]
 

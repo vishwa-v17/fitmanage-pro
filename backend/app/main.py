@@ -7,7 +7,8 @@ from backend.app.config import settings
 from backend.app.database import engine, Base
 from backend.app.models import * # Import all models so Base knows about them
 from backend.app.routers import (
-    auth, members, plans, payments, dashboard, reminders, settings as settings_router
+    auth, members, plans, payments, dashboard, reminders, settings as settings_router,
+    reports
 )
 
 # Ensure upload directory exists
@@ -46,6 +47,7 @@ app.include_router(payments.router, prefix=settings.API_V1_PREFIX)
 app.include_router(dashboard.router, prefix=settings.API_V1_PREFIX)
 app.include_router(reminders.router, prefix=settings.API_V1_PREFIX)
 app.include_router(settings_router.router, prefix=settings.API_V1_PREFIX)
+app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 
 @app.get("/")
 def root():

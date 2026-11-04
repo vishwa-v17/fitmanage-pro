@@ -1,10 +1,14 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.models.settings import GymSettings
 from backend.app.models.admin import Admin
-from backend.app.schemas.settings import GymSettingsResponse, GymSettingsUpdate
+from backend.app.models.audit_log import AuditLog
+from backend.app.schemas.settings import (
+    GymSettingsResponse, GymSettingsUpdate,
+    RetentionModeUpdateRequest, RetentionModeChangeResponse
+)
 from backend.app.utils.security import get_current_admin
 
 router = APIRouter(prefix="/settings", tags=["Gym Settings"])
@@ -16,14 +20,16 @@ def get_or_create_settings(db: Session) -> GymSettings:
             gym_name="FitManage Pro Gym",
             tagline="Unleash Your Strength",
             contact_phone="+91 9876543210",
-            contact_email="contact@fitmanagepro.com",
+            contact_email="admin@fitmanagepro.com",
             address="Plot 42, Fitness Hub, Main Boulevard",
             tax_id="27AAAAA0000A1Z5",
             currency_symbol="₹",
             default_country_code="+91",
             receipt_prefix="FMP-",
             receipt_footer_note="Thank you for training with us! Consistency is the key to progress.",
-            whatsapp_reminder_template="Hello {member_name}, this is a reminder from {gym_name}. Your {plan_name} membership expires on {expiry_date}. Please renew your membership to continue training. Thank you!"
+            whatsapp_reminder_template="Hello {member_name}, this is a reminder from {gym_name}. Your {plan_name} membership expires on {expiry_date}. Please renew your membership to continue training. Thank you!",
+            email_reminder_template="Dear {member_name},\n\nYour membership for {plan_name} at {gym_name} expires on {expiry_date}. Outstanding balance: {currency_symbol}{outstanding_amount}.\n\nPlease renew promptly to continue your fitness journey.\n\nWarm regards,\n{gym_name}",
+            payment_retention_mode="CURRENT_CYCLE_ONLY"
         )
         db.add(settings_obj)
         db.commit()
@@ -35,7 +41,7 @@ def get_gym_settings(
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin)
 ):
-    """Retrieves current gym configuration settings."""
+    """Retrieves current gym configuration settings and payment retention mode."""
     return get_or_create_settings(db)
 
 @router.put("", response_model=GymSettingsResponse)
@@ -56,3 +62,59 @@ def update_gym_settings(
     db.refresh(settings_obj)
     return settings_obj
 
+@router.put("/retention-mode", response_model=RetentionModeChangeResponse)
+def update_payment_retention_mode(
+    req: RetentionModeUpdateRequest,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """
+    Switches Payment History Retention Mode between:
+    - Mode A: CURRENT_CYCLE_ONLY (Retains only current cycle settled payments upon renewal)
+    - Mode B: KEEP_FULL_HISTORY (Preserves all historical payment transactions indefinitely)
+    Requires explicit administrator confirmation.
+    """
+    if not req.confirm:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit confirmation is required to change Payment History Retention Mode."
+        )
+
+    settings_obj = get_or_create_settings(db)
+    previous_mode = settings_obj.payment_retention_mode
+    now = datetime.now(timezone.utc)
+
+    settings_obj.payment_retention_mode = req.mode
+    settings_obj.retention_mode_updated_at = now
+    settings_obj.updated_at = now
+
+    # Record persistent audit log entry
+    audit = AuditLog(
+        action="RETENTION_MODE_CHANGED",
+        entity_type="SETTINGS",
+        entity_id=settings_obj.id,
+        details=f"Payment retention mode changed from '{previous_mode}' to '{req.mode}'. Reason/Notes: {req.reason or 'None'}",
+        performed_by_admin_id=current_admin.id,
+        performed_by_name=current_admin.full_name,
+        created_at=now
+    )
+    db.add(audit)
+    db.commit()
+
+    if req.mode == "CURRENT_CYCLE_ONLY":
+        message = (
+            "Payment Retention Mode set to Mode A (Current Cycle Only). Upon future membership renewals, "
+            "previous cycle settled payment records will be permanently replaced by the new payment."
+        )
+    else:
+        message = (
+            "Payment Retention Mode set to Mode B (Keep Full History). All future renewal and payment "
+            "records will be stored indefinitely without automatic deletion."
+        )
+
+    return {
+        "success": True,
+        "mode": req.mode,
+        "message": message,
+        "updated_at": now
+    }

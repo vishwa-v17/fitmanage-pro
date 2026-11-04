@@ -19,10 +19,27 @@ from backend.app.services.receipt_service import receipt_service
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 def generate_receipt_number(db: Session, prefix: str = "FMP-") -> str:
+    """Generates strictly unique sequential receipt number e.g. FMP-2026-0001."""
     from backend.app.utils.date_utils import get_today_local
     year = get_today_local().year
-    count = db.query(Payment).count() + 1
-    return f"{prefix}{year}-{count:04d}"
+    gym_settings = db.query(GymSettings).first()
+    if gym_settings:
+        gym_settings.last_receipt_sequence = (gym_settings.last_receipt_sequence or 0) + 1
+        db.flush()
+        seq = gym_settings.last_receipt_sequence
+    else:
+        seq = db.query(Payment).count() + 1
+
+    receipt_no = f"{prefix}{year}-{seq:04d}"
+    while db.query(Payment).filter(Payment.receipt_number == receipt_no).first() is not None:
+        if gym_settings:
+            gym_settings.last_receipt_sequence += 1
+            seq = gym_settings.last_receipt_sequence
+        else:
+            seq += 1
+        receipt_no = f"{prefix}{year}-{seq:04d}"
+
+    return receipt_no
 
 @router.get("", response_model=List[PaymentResponse])
 def list_payments(

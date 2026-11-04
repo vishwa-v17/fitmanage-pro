@@ -19,12 +19,21 @@ class Settings(BaseSettings):
     # CORS
     FRONTEND_URL: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
     
-    # Object Storage (S3-compatible: AWS S3, Cloudflare R2, MinIO, Backblaze B2, Render Disk)
+    # Cloudinary Object Storage (Free tier photo storage)
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+    CLOUDINARY_FOLDER: str = "fitmanage_pro/members"
+    
+    # Object Storage fallback (S3-compatible: AWS S3, Cloudflare R2, MinIO)
     PHOTO_STORAGE_ENDPOINT: str = ""
     PHOTO_STORAGE_BUCKET: str = ""
     PHOTO_STORAGE_ACCESS_KEY: str = ""
     PHOTO_STORAGE_SECRET_KEY: str = ""
     PHOTO_STORAGE_REGION: str = "us-east-1"
+    
+    # Payment History Retention Default Mode: CURRENT_CYCLE_ONLY (Mode A) or KEEP_FULL_HISTORY (Mode B)
+    DEFAULT_PAYMENT_RETENTION_MODE: str = "CURRENT_CYCLE_ONLY"
     
     # Local fallback uploads directory
     UPLOAD_DIR: str = "uploads/photos"

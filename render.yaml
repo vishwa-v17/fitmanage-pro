@@ -32,6 +32,12 @@ services:
         sync: false
       - key: PHOTO_STORAGE_ENDPOINT
         sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
 
 databases:
   # -------------------------------------------------------------

@@ -21,7 +21,39 @@ export interface GymSettings {
   receipt_prefix: string;
   receipt_footer_note: string;
   whatsapp_reminder_template: string;
+  email_reminder_template?: string;
+  payment_retention_mode: 'CURRENT_CYCLE_ONLY' | 'KEEP_FULL_HISTORY';
+  retention_mode_updated_at?: string;
   updated_at: string;
+}
+
+export interface AuditLog {
+  id: number;
+  action: string;
+  entity_type: string;
+  entity_id?: number;
+  details?: string;
+  performed_by_admin_id?: number;
+  performed_by_name?: string;
+  created_at: string;
+}
+
+export interface ReportsSummary {
+  today_collections: number;
+  current_month_collections: number;
+  total_collections: number;
+  outstanding_total: number;
+  active_count: number;
+  expiring_soon_count: number;
+  expired_count: number;
+  total_members: number;
+  retention_mode: string;
+  payment_method_breakdown: Record<string, number>;
+  daily_collections: Array<{
+    date: string;
+    amount: number;
+    count: number;
+  }>;
 }
 
 export interface MembershipPlan {

@@ -11,6 +11,8 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  RotateCw,
+  BarChart3,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -29,9 +31,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onLogoutClick
     { name: 'Members', href: '/members', icon: Users },
     { name: 'Membership Plans', href: '/plans', icon: Dumbbell },
     { name: 'Payments', href: '/payments', icon: Receipt },
+    { name: 'Renewals', href: '/renewals', icon: RotateCw },
     { name: 'Expiring Soon', href: '/expiring-soon', icon: Clock },
-    { name: 'Expired Memberships', href: '/expired', icon: UserX },
-    { name: 'Outstanding Fees', href: '/outstanding', icon: AlertCircle },
+    { name: 'Expired Members', href: '/expired', icon: UserX },
+    { name: 'Outstanding Payments', href: '/outstanding', icon: AlertCircle },
+    { name: 'Reports', href: '/reports', icon: BarChart3 },
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
 

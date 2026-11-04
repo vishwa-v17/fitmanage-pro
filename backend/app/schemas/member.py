@@ -54,6 +54,11 @@ class MemberRenewalRequest(BaseModel):
     amount_paid: Optional[Decimal] = None
     payment_method: Optional[str] = "Cash"
     transaction_reference: Optional[str] = None
+    
+    # Financial protection for Mode A (Current Cycle Only)
+    carry_forward_balance: bool = False
+    settle_outstanding_amount: Optional[Decimal] = None
+    resolve_outstanding_confirmed: bool = False
 
 class MemberArchiveRequest(BaseModel):
     archive_reason: str = Field(..., min_length=3, max_length=500)
