@@ -14,12 +14,15 @@ engine_kwargs = {
 if db_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 else:
-    # Production PostgreSQL connection pooling parameters
+    # Production PostgreSQL connection pooling tuned for serverless / PgBouncer (e.g. Neon)
     engine_kwargs.update({
-        "pool_size": 10,
-        "max_overflow": 20,
-        "pool_recycle": 1800,
+        "pool_size": 5,
+        "max_overflow": 10,
+        "pool_recycle": 300, # Recycle connections every 5 min to avoid PgBouncer idle drops
     })
+    # Auto-ensure SSL connection for remote PostgreSQL (Neon / Supabase / AWS RDS)
+    if "sslmode" not in db_url and "localhost" not in db_url and "127.0.0.1" not in db_url:
+        connect_args["sslmode"] = "require"
 
 engine = create_engine(
     db_url,

@@ -1,10 +1,12 @@
 import os
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from backend.app.config import settings
-from backend.app.database import engine, Base
+from backend.app.database import engine, Base, get_db
 from backend.app.models import * # Import all models so Base knows about them
 from backend.app.routers import (
     auth, members, plans, payments, dashboard, reminders, settings as settings_router,
@@ -30,6 +32,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=r"^https:\/\/.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -59,7 +62,25 @@ def root():
     }
 
 @app.get("/health")
-def health_check():
-    """Health check endpoint for Render/deployment monitors."""
-    return {"status": "healthy", "database": "connected"}
+@app.get(f"{settings.API_V1_PREFIX}/health")
+def health_check(db: Session = Depends(get_db)):
+    """Active health check endpoint for Render/deployment monitors."""
+    try:
+        db.execute(text("SELECT 1"))
+        return {
+            "status": "healthy",
+            "database": "connected",
+            "version": settings.VERSION,
+            "storage": "cloudinary" if settings.CLOUDINARY_CLOUD_NAME else ("s3" if settings.PHOTO_STORAGE_BUCKET else "local")
+        }
+    except Exception as e:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "degraded", "database": "disconnected", "error": str(e)}
+        )
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=port, reload=False)
 

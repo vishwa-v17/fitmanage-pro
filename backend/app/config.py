@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     
     @property
     def cors_origins(self) -> List[str]:
-        origins = [orig.strip() for orig in self.FRONTEND_URL.split(",") if orig.strip()]
+        origins = [orig.strip().rstrip("/") for orig in self.FRONTEND_URL.split(",") if orig.strip()]
         # Allow default local hosts for smooth development
         for dev_host in ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]:
             if dev_host not in origins:

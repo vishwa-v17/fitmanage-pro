@@ -15,11 +15,12 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
-    # 1. Update gym_settings with retention mode and email template
+    # 1. Update gym_settings with retention mode, email template, and receipt sequence counter
     with op.batch_alter_table('gym_settings') as batch_op:
         batch_op.add_column(sa.Column('payment_retention_mode', sa.String(length=50), nullable=False, server_default='CURRENT_CYCLE_ONLY'))
         batch_op.add_column(sa.Column('retention_mode_updated_at', sa.DateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column('email_reminder_template', sa.Text(), nullable=False, server_default='Dear {member_name},\n\nYour membership for {plan_name} at {gym_name} expires on {expiry_date}. Outstanding balance: {currency_symbol}{outstanding_amount}.\n\nPlease renew promptly to continue your fitness journey.\n\nWarm regards,\n{gym_name}'))
+        batch_op.add_column(sa.Column('last_receipt_sequence', sa.Integer(), nullable=False, server_default='0'))
 
     # 2. Create audit_logs table
     op.create_table(
@@ -48,6 +49,7 @@ def downgrade() -> None:
     op.drop_table('audit_logs')
 
     with op.batch_alter_table('gym_settings') as batch_op:
+        batch_op.drop_column('last_receipt_sequence')
         batch_op.drop_column('email_reminder_template')
         batch_op.drop_column('retention_mode_updated_at')
         batch_op.drop_column('payment_retention_mode')

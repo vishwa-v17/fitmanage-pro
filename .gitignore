@@ -17,6 +17,10 @@ frontend/dist/
 frontend/dist-ssr/
 *.local
 
+# Uploads & local media
+uploads/
+uploads/photos/
+
 # Database files
 *.db
 *.sqlite

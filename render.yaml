@@ -6,24 +6,30 @@ services:
     name: fitmanage-backend
     env: python
     region: oregon
-    plan: starter
+    plan: free
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: alembic -c backend/alembic.ini upgrade head && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: DATABASE_URL
-        fromDatabase:
-          name: fitmanage-postgres
-          property: connectionString
+        sync: false # Set in Render Dashboard with your Neon PostgreSQL connection string
       - key: SECRET_KEY
         generateValue: true
       - key: FRONTEND_URL
         value: https://fitmanage-pro.vercel.app,http://localhost:5173
       - key: TIMEZONE
         value: Asia/Kolkata
+      - key: DEFAULT_PAYMENT_RETENTION_MODE
+        value: CURRENT_CYCLE_ONLY
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       - key: PHOTO_STORAGE_BUCKET
         sync: false
       - key: PHOTO_STORAGE_ACCESS_KEY
@@ -32,20 +38,3 @@ services:
         sync: false
       - key: PHOTO_STORAGE_ENDPOINT
         sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-
-databases:
-  # -------------------------------------------------------------
-  # FitManage Pro — Managed Persistent PostgreSQL Database
-  # -------------------------------------------------------------
-  - name: fitmanage-postgres
-    databaseName: fitmanage_prod
-    user: fitmanage_admin
-    region: oregon
-    plan: starter # Starter plan includes persistent SSD storage and automated daily backups
-
