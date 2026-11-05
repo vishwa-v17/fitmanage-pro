@@ -1,7 +1,18 @@
 import axios from 'axios';
 
+const getBaseUrl = (): string => {
+  let url = (import.meta.env.VITE_API_URL || '/api').trim();
+  if (url.startsWith('http')) {
+    url = url.replace(/\/+$/, ''); // Strip trailing slash
+    if (!url.endsWith('/api')) {
+      url = `${url}/api`; // Ensure /api suffix
+    }
+  }
+  return url;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: getBaseUrl(),
   withCredentials: true, // Send and receive HttpOnly cookies
 });
 

@@ -49,7 +49,11 @@ export const Login: React.FC = () => {
       navigate('/');
     } catch (err: any) {
       console.error('Login failed:', err);
-      setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
+      if (err.response?.status === 404) {
+        setError('Backend API endpoint not reached. If you have not created your admin account yet, click "Create Admin Account" below.');
+      } else {
+        setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -161,7 +165,17 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-800 text-center">
+          <div className="mt-6 pt-5 border-t border-slate-800 text-center space-y-3">
+            <div>
+              <Link
+                to="/register-initial"
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>First time setup? Create Admin Account</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
             <p className="text-[11px] text-slate-500">
               Protected by Argon2id password hashing and encrypted sessions.
             </p>
