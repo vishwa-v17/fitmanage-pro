@@ -59,8 +59,12 @@ class Settings(BaseSettings):
     @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL
+        # Replace Render's legacy postgres:// with postgresql+psycopg2://
         if url.startswith("postgres://"):
-            url = url.replace("postgres://", "postgresql://", 1)
+            url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+        # Ensure default postgresql:// uses psycopg2 driver explicitly
+        elif url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
         return url
 
 settings = Settings()
