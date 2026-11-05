@@ -258,3 +258,4 @@ def get_audit_logs(
     if action:
         query = query.filter(AuditLog.action == action)
     return query.order_by(AuditLog.id.desc()).limit(limit).all()
+

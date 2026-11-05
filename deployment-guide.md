@@ -267,3 +267,4 @@ python backend/restore_db.py --file backups/latest_backup.db
 - **Health Check**: `https://<your-project>.onrender.com/health`
 - **Neon Console**: `https://console.neon.tech`
 - **Cloudinary Media Console**: `https://cloudinary.com/console`
+

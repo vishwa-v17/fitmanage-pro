@@ -27,3 +27,4 @@ class CollectionsSummaryResponse(BaseModel):
     retention_mode: str
     payment_method_breakdown: Dict[str, Decimal]
     daily_collections: List[Dict[str, Any]]
+

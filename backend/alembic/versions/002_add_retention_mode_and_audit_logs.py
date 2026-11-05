@@ -51,3 +51,4 @@ def downgrade() -> None:
         batch_op.drop_column('email_reminder_template')
         batch_op.drop_column('retention_mode_updated_at')
         batch_op.drop_column('payment_retention_mode')
+

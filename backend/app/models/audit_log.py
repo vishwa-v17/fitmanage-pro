@@ -16,3 +16,4 @@ class AuditLog(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
 
     admin = relationship("Admin", foreign_keys=[performed_by_admin_id])
+
