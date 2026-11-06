@@ -89,9 +89,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Top Header & Quick Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Admin Overview</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Live database records, automated membership expiry calculations, and daily cash flow.
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Evolution Gym &amp; Fitness</h2>
+            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">OVERVIEW</span>
+          </div>
+          <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019</span>
+            <a href="tel:7760024061" className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors">
+              📞 7760024061
+            </a>
           </p>
         </div>
 

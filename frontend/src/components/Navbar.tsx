@@ -13,7 +13,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleSidebar,
   onOpenNewMemberModal,
   onOpenPaymentModal,
-  gymName = 'FitManage Pro Gym'
+  gymName = 'Evolution Gym & Fitness'
 }) => {
   const todayStr = format(new Date(), 'EEEE, dd MMMM yyyy');
 
@@ -27,6 +27,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        <img
+          src="/logo.png"
+          alt="Evolution Gym Logo"
+          className="w-8 h-8 rounded-full object-contain shrink-0 lg:hidden border border-slate-200 bg-slate-900"
+        />
 
         <div>
           <h1 className="text-base font-bold text-slate-800 leading-tight truncate sm:text-lg">

@@ -67,13 +67,26 @@ export const Login: React.FC = () => {
       <div className="w-full max-w-md relative z-10">
         {/* Brand header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500 text-slate-950 shadow-xl shadow-emerald-500/20 font-bold mb-3">
-            <Dumbbell className="w-8 h-8 text-slate-950" />
+          <div className="inline-flex items-center justify-center mb-3">
+            <img
+              src="/logo.png"
+              alt="Evolution Gym & Fitness"
+              className="w-24 h-24 object-contain rounded-full shadow-2xl shadow-emerald-500/20 border-2 border-emerald-500/30 bg-slate-950 p-0.5"
+            />
           </div>
-          <h2 className="text-2xl font-black tracking-tight text-white flex items-center justify-center gap-2">
-            FitManage <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">PRO</span>
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center justify-center gap-2">
+            Evolution Gym &amp; Fitness <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">PRO</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">Gym Membership & Fee Management System</p>
+          <p className="text-xs text-slate-400 mt-1">Gym Membership &amp; Fee Management System</p>
+          <div className="mt-2 text-xs text-slate-400 flex flex-col items-center gap-0.5">
+            <p className="text-[11px] text-slate-400">2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019</p>
+            <a
+              href="tel:7760024061"
+              className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors mt-0.5"
+            >
+              📞 7760024061
+            </a>
+          </div>
         </div>
 
         {/* Initial setup notification banner */}

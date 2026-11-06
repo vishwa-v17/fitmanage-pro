@@ -17,16 +17,16 @@ def get_or_create_settings(db: Session) -> GymSettings:
     settings_obj = db.query(GymSettings).first()
     if not settings_obj:
         settings_obj = GymSettings(
-            gym_name="FitManage Pro Gym",
+            gym_name="Evolution Gym & Fitness",
             tagline="Unleash Your Strength",
-            contact_phone="+91 9876543210",
-            contact_email="admin@fitmanagepro.com",
-            address="Plot 42, Fitness Hub, Main Boulevard",
+            contact_phone="7760024061",
+            contact_email="admin@evolutiongym.com",
+            address="2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019",
             tax_id="27AAAAA0000A1Z5",
             currency_symbol="₹",
             default_country_code="+91",
-            receipt_prefix="FMP-",
-            receipt_footer_note="Thank you for training with us! Consistency is the key to progress.",
+            receipt_prefix="EGF-",
+            receipt_footer_note="Thank you for training with Evolution Gym & Fitness! Stay consistent and achieve your fitness goals.",
             whatsapp_reminder_template="Hello {member_name}, this is a reminder from {gym_name}. Your {plan_name} membership expires on {expiry_date}. Please renew your membership to continue training. Thank you!",
             email_reminder_template="Dear {member_name},\n\nYour membership for {plan_name} at {gym_name} expires on {expiry_date}. Outstanding balance: {currency_symbol}{outstanding_amount}.\n\nPlease renew promptly to continue your fitness journey.\n\nWarm regards,\n{gym_name}",
             payment_retention_mode="CURRENT_CYCLE_ONLY"
@@ -34,6 +34,27 @@ def get_or_create_settings(db: Session) -> GymSettings:
         db.add(settings_obj)
         db.commit()
         db.refresh(settings_obj)
+    else:
+        # Seamlessly auto-upgrade if still using initial default placeholder branding
+        changed = False
+        if "FitManage" in settings_obj.gym_name:
+            settings_obj.gym_name = "Evolution Gym & Fitness"
+            changed = True
+        if settings_obj.contact_phone in ["+91 9876543210", "9876543210", ""]:
+            settings_obj.contact_phone = "7760024061"
+            changed = True
+        if "Plot 42" in settings_obj.address or "123 Fitness" in settings_obj.address:
+            settings_obj.address = "2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019"
+            changed = True
+        if settings_obj.receipt_prefix in ["FMP-", ""]:
+            settings_obj.receipt_prefix = "EGF-"
+            changed = True
+        if "FitManage" in settings_obj.receipt_footer_note or "training with us" in settings_obj.receipt_footer_note:
+            settings_obj.receipt_footer_note = "Thank you for training with Evolution Gym & Fitness! Stay consistent and achieve your fitness goals."
+            changed = True
+        if changed:
+            db.commit()
+            db.refresh(settings_obj)
     return settings_obj
 
 @router.get("", response_model=GymSettingsResponse)

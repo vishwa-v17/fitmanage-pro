@@ -35,15 +35,41 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isStudentOrLady =
+    member?.gender === 'Female' ||
+    member?.category?.toLowerCase().includes('student') ||
+    member?.category?.toLowerCase().includes('lad');
+
+  const tierName = isStudentOrLady ? 'STUDENTS_AND_LADIES' : 'ADULT_MEN';
+
+  const tierPlans = plans.filter((p) => {
+    if (tierName === 'STUDENTS_AND_LADIES') {
+      return p.name.includes('Students & Ladies');
+    }
+    return p.name.includes('Adult Men');
+  });
+  const visiblePlans = tierPlans.length > 0 ? tierPlans : plans;
+
   useEffect(() => {
     if (isOpen && member) {
       const fetchPlans = async () => {
         try {
           const res = await api.get('/plans');
-          setPlans(res.data);
-          if (res.data.length > 0) {
-            // Default to member's current plan or first plan
-            const defaultPlan = res.data.find((p: MembershipPlan) => p.name === member.current_plan_name) || res.data[0];
+          const allPlans: MembershipPlan[] = res.data;
+          setPlans(allPlans);
+
+          const filtered = allPlans.filter((p) => {
+            if (isStudentOrLady) {
+              return p.name.includes('Students & Ladies');
+            }
+            return p.name.includes('Adult Men');
+          });
+          const targetPool = filtered.length > 0 ? filtered : allPlans;
+
+          if (targetPool.length > 0) {
+            const defaultPlan =
+              targetPool.find((p) => member.current_plan_name && p.name.split(' ')[0] === member.current_plan_name.split(' ')[0]) ||
+              targetPool[0];
             setSelectedPlanId(defaultPlan.id.toString());
             setAmountPaid(defaultPlan.fee.toString());
           }
@@ -72,7 +98,7 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
         setStartDate(todayStr);
       }
     }
-  }, [isOpen, member]);
+  }, [isOpen, member, isStudentOrLady]);
 
   const handlePlanChange = (planId: string) => {
     setSelectedPlanId(planId);
@@ -214,18 +240,23 @@ export const RenewalModal: React.FC<RenewalModalProps> = ({
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Select Renewal Plan <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Select Renewal Plan <span className="text-rose-500">*</span>
+                </label>
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  {isStudentOrLady ? 'Students & Ladies Tier' : 'Adult Men Tier'}
+                </span>
+              </div>
               <select
                 required
                 value={selectedPlanId}
                 onChange={(e) => handlePlanChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white"
+                className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white font-medium"
               >
-                {plans.map((p) => (
+                {visiblePlans.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.duration_months} mo) — ₹{Number(p.fee).toFixed(2)}
+                    {p.name} — ₹{Number(p.fee).toLocaleString('en-IN')}
                   </option>
                 ))}
               </select>

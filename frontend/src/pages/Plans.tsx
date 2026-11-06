@@ -40,9 +40,9 @@ export const Plans: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Membership Plans</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Evolution Gym &amp; Fitness Plans</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Configure flexible monthly and annual plans. Modifying prices applies to future signups without altering past records.
+            Official tiered pricing for Adult Men and concession pricing for Students and Ladies.
           </p>
         </div>
 
@@ -53,6 +53,59 @@ export const Plans: React.FC = () => {
           <Plus className="w-4 h-4" />
           <span>Add Custom Plan</span>
         </button>
+      </div>
+
+      {/* Official Pricing Matrix Banner */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="p-4 rounded-xl bg-slate-900 text-white border border-slate-800 shadow-sm">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Adult Men Pricing</span>
+            <span className="text-[11px] text-slate-400">Standard Tier</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div className="p-2 rounded-lg bg-slate-800/60">
+              <span className="block text-[10px] text-slate-400">Monthly</span>
+              <span className="font-bold font-mono text-emerald-400 text-sm">₹900</span>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-800/60">
+              <span className="block text-[10px] text-slate-400">3 Months</span>
+              <span className="font-bold font-mono text-emerald-400 text-sm">₹2,400</span>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-800/60">
+              <span className="block text-[10px] text-slate-400">6 Months</span>
+              <span className="font-bold font-mono text-emerald-400 text-sm">₹4,500</span>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-800/60">
+              <span className="block text-[10px] text-slate-400">Yearly</span>
+              <span className="font-bold font-mono text-emerald-400 text-sm">₹8,000</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-emerald-950 text-white border border-emerald-800/60 shadow-sm">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-emerald-900/60">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">Students &amp; Ladies Pricing</span>
+            <span className="text-[11px] text-emerald-200/70">Concession Tier</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div className="p-2 rounded-lg bg-emerald-900/40">
+              <span className="block text-[10px] text-emerald-200/70">Monthly</span>
+              <span className="font-bold font-mono text-emerald-300 text-sm">₹800</span>
+            </div>
+            <div className="p-2 rounded-lg bg-emerald-900/40">
+              <span className="block text-[10px] text-emerald-200/70">3 Months</span>
+              <span className="font-bold font-mono text-emerald-300 text-sm">₹2,200</span>
+            </div>
+            <div className="p-2 rounded-lg bg-emerald-900/40">
+              <span className="block text-[10px] text-emerald-200/70">6 Months</span>
+              <span className="font-bold font-mono text-emerald-300 text-sm">₹4,000</span>
+            </div>
+            <div className="p-2 rounded-lg bg-emerald-900/40">
+              <span className="block text-[10px] text-emerald-200/70">Yearly</span>
+              <span className="font-bold font-mono text-emerald-300 text-sm">₹7,000</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {isLoading ? (

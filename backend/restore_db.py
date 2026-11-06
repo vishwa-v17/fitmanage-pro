@@ -1,5 +1,5 @@
 """
-FitManage Pro — Safe Database Restoration Utility
+Evolution Gym & Fitness Pro — Safe Database Restoration Utility
 """
 import os
 import sys

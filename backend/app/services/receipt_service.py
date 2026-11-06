@@ -1,7 +1,8 @@
 import io
+import os
 from datetime import datetime
 from reportlab.lib.pagesizes import letter
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image as RLImage
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 
@@ -27,8 +28,8 @@ class ReceiptService:
         header_title_style = ParagraphStyle(
             'HeaderTitle',
             parent=styles['Heading1'],
-            fontSize=22,
-            leading=26,
+            fontSize=20,
+            leading=24,
             textColor=colors.HexColor('#0f172a'),
             fontName='Helvetica-Bold'
         )
@@ -66,14 +67,43 @@ class ReceiptService:
         elements = []
 
         # Gym Title and Receipt Header
-        gym_name = gym_data.get('gym_name', 'FitManage Pro Gym')
-        tagline = gym_data.get('tagline', 'Gym & Fitness Center')
-        contact_info = f"Phone: {gym_data.get('contact_phone', '')} | Email: {gym_data.get('contact_email', '')}"
-        address = gym_data.get('address', '')
+        gym_name = gym_data.get('gym_name', 'Evolution Gym & Fitness')
+        tagline = gym_data.get('tagline', 'Unleash Your Strength')
+        contact_phone = gym_data.get('contact_phone', '7760024061')
+        contact_email = gym_data.get('contact_email', 'admin@evolutiongym.com')
+        contact_info = f"Phone: {contact_phone} | Email: {contact_email}"
+        address = gym_data.get('address', '2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019')
+
+        # Locate official logo
+        static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static')
+        logo_path = os.path.join(static_dir, 'logo.png')
         
-        elements.append(Paragraph(gym_name, header_title_style))
-        elements.append(Paragraph(tagline, sub_title_style))
-        elements.append(Paragraph(f"{address}<br/>{contact_info}", sub_title_style))
+        logo_flowable = None
+        if os.path.exists(logo_path):
+            try:
+                logo_flowable = RLImage(logo_path, width=60, height=60)
+            except Exception:
+                logo_flowable = None
+
+        gym_info_flowables = [
+            Paragraph(gym_name, header_title_style),
+            Paragraph(tagline, sub_title_style),
+            Paragraph(f"{address}<br/>{contact_info}", sub_title_style)
+        ]
+
+        if logo_flowable:
+            header_table = Table([[logo_flowable, gym_info_flowables]], colWidths=[70, 470])
+            header_table.setStyle(TableStyle([
+                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                ('LEFTPADDING', (0,0), (-1,-1), 0),
+                ('RIGHTPADDING', (0,0), (-1,-1), 0),
+                ('TOPPADDING', (0,0), (-1,-1), 0),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+            ]))
+            elements.append(header_table)
+        else:
+            elements.extend(gym_info_flowables)
+
         elements.append(Spacer(1, 15))
         elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#16a34a'), spaceAfter=15))
 
@@ -162,7 +192,7 @@ class ReceiptService:
         elements.append(Spacer(1, 20))
 
         # Footer notes
-        footer_note = gym_data.get('receipt_footer_note', 'Thank you for training with us!')
+        footer_note = gym_data.get('receipt_footer_note', 'Thank you for training with Evolution Gym & Fitness! Stay consistent and achieve your fitness goals.')
         elements.append(Paragraph(f"<i>{footer_note}</i>", sub_title_style))
         elements.append(Spacer(1, 30))
         

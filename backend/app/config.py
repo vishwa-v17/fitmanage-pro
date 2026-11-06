@@ -3,7 +3,7 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "FitManage Pro"
+    PROJECT_NAME: str = "Evolution Gym & Fitness Pro"
     VERSION: str = "1.0.0"
     API_V1_PREFIX: str = "/api"
     

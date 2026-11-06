@@ -9,21 +9,20 @@ class ReminderService:
         """
         Cleans and formats phone number for WhatsApp wa.me link.
         Wa.me requires numbers in international format without '+' or leading zeros or spaces.
-        E.g. +91 98765-43210 -> 919876543210
+        E.g. +91 7760024061 -> 917760024061
         """
-        # Remove non-digit characters except leading plus
-        cleaned = re.sub(r"[^\d+]", "", phone.strip())
-        
-        # If starts with +, strip the +
-        if cleaned.startswith("+"):
-            return cleaned.lstrip("+")
-            
-        # If it's a 10-digit number and country code starts with +, prepend country code without +
+        digits = re.sub(r"[^\d]", "", (phone or "").strip())
         clean_cc = default_country_code.lstrip("+")
-        if len(cleaned) == 10:
-            return f"{clean_cc}{cleaned}"
+        
+        # Guard against duplicate country codes like 91917760024061 or +91+91...
+        while digits.startswith(f"{clean_cc}{clean_cc}") and len(digits) >= 12:
+            digits = digits[len(clean_cc):]
             
-        return cleaned
+        # If it's a 10-digit number, prepend country code without +
+        if len(digits) == 10:
+            return f"{clean_cc}{digits}"
+            
+        return digits
 
     @classmethod
     def generate_whatsapp_reminder(

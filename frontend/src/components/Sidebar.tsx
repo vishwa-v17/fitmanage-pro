@@ -56,21 +56,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onLogoutClick
         }`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between h-16 px-6 bg-slate-950/50 border-b border-slate-800/80">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold">
-              <Dumbbell className="w-5 h-5 text-slate-950" />
-            </div>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
-                FitManage <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/30">PRO</span>
+        <div className="flex items-center justify-between h-16 px-4 bg-slate-950/50 border-b border-slate-800/80">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/logo.png"
+              alt="Evolution Gym & Fitness Logo"
+              className="w-10 h-10 object-contain rounded-full shadow-md shrink-0 border border-emerald-500/30 bg-slate-950"
+            />
+            <div className="min-w-0">
+              <span className="text-xs sm:text-sm font-bold tracking-tight text-white flex items-center gap-1 truncate">
+                <span>Evolution Gym</span>
+                <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">PRO</span>
               </span>
-              <span className="block text-[11px] text-slate-400">Gym Membership & Fee Suite</span>
+              <a
+                href="tel:7760024061"
+                className="block text-[11px] text-emerald-400/90 hover:text-emerald-300 transition-colors font-medium truncate"
+                title="Call Evolution Gym & Fitness"
+              >
+                📞 7760024061
+              </a>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 lg:hidden"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 lg:hidden shrink-0"
+            aria-label="Close menu"
           >
             <X className="w-5 h-5" />
           </button>

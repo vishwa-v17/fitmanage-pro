@@ -1,5 +1,5 @@
 """
-FitManage Pro — Automated Database Backup Utility
+Evolution Gym & Fitness Pro — Automated Database Backup Utility
 Supports both PostgreSQL production databases and local dev databases.
 """
 import os

@@ -18,8 +18,8 @@ from backend.app.services.receipt_service import receipt_service
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
-def generate_receipt_number(db: Session, prefix: str = "FMP-") -> str:
-    """Generates strictly unique sequential receipt number e.g. FMP-2026-0001."""
+def generate_receipt_number(db: Session, prefix: str = "EGF-") -> str:
+    """Generates strictly unique sequential receipt number e.g. EGF-2026-0001."""
     from backend.app.utils.date_utils import get_today_local
     year = get_today_local().year
     gym_settings = db.query(GymSettings).first()
@@ -121,7 +121,7 @@ def record_payment(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
     gym_settings = db.query(GymSettings).first()
-    prefix = gym_settings.receipt_prefix if gym_settings else "FMP-"
+    prefix = gym_settings.receipt_prefix if gym_settings else "EGF-"
     receipt_no = generate_receipt_number(db, prefix)
 
     balance = max(Decimal("0.00"), payment_in.total_due - payment_in.amount_paid)
@@ -206,14 +206,14 @@ def get_payment_receipt_data(
             "category": member.category,
         },
         "gym_settings": {
-            "gym_name": gym_settings.gym_name if gym_settings else "FitManage Pro Gym",
+            "gym_name": gym_settings.gym_name if gym_settings else "Evolution Gym & Fitness",
             "tagline": gym_settings.tagline if gym_settings else "",
-            "contact_phone": gym_settings.contact_phone if gym_settings else "",
-            "contact_email": gym_settings.contact_email if gym_settings else "",
-            "address": gym_settings.address if gym_settings else "",
+            "contact_phone": gym_settings.contact_phone if gym_settings else "7760024061",
+            "contact_email": gym_settings.contact_email if gym_settings else "admin@evolutiongym.com",
+            "address": gym_settings.address if gym_settings else "2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019",
             "tax_id": gym_settings.tax_id if gym_settings else "",
             "currency_symbol": gym_settings.currency_symbol if gym_settings else "₹",
-            "receipt_footer_note": gym_settings.receipt_footer_note if gym_settings else "",
+            "receipt_footer_note": gym_settings.receipt_footer_note if gym_settings else "Thank you for training with Evolution Gym & Fitness! Stay consistent and achieve your fitness goals.",
         }
     }
 
@@ -248,12 +248,12 @@ def download_payment_receipt_pdf(
         "email": member.email,
     }
     gym_dict = {
-        "gym_name": gym_settings.gym_name if gym_settings else "FitManage Pro Gym",
+        "gym_name": gym_settings.gym_name if gym_settings else "Evolution Gym & Fitness",
         "tagline": gym_settings.tagline if gym_settings else "",
-        "contact_phone": gym_settings.contact_phone if gym_settings else "",
-        "contact_email": gym_settings.contact_email if gym_settings else "",
-        "address": gym_settings.address if gym_settings else "",
-        "receipt_footer_note": gym_settings.receipt_footer_note if gym_settings else "",
+        "contact_phone": gym_settings.contact_phone if gym_settings else "7760024061",
+        "contact_email": gym_settings.contact_email if gym_settings else "admin@evolutiongym.com",
+        "address": gym_settings.address if gym_settings else "2nd Floor, Sagarnidhi Complex, Hosabettu, Kulai, Mangaluru – 575019",
+        "receipt_footer_note": gym_settings.receipt_footer_note if gym_settings else "Thank you for training with Evolution Gym & Fitness! Stay consistent and achieve your fitness goals.",
     }
 
     pdf_bytes = receipt_service.generate_receipt_pdf(payment_dict, member_dict, gym_dict)

@@ -164,7 +164,7 @@ const ProtectedLayout: React.FC<{
       {/* Logout Confirmation Modal */}
       <ConfirmModal
         isOpen={isLogoutModalOpen}
-        title="Sign Out of FitManage Pro"
+        title="Sign Out of Evolution Gym & Fitness"
         message="Are you sure you want to sign out? Your session token will be cleared."
         confirmLabel="Sign Out"
         isDestructive={false}

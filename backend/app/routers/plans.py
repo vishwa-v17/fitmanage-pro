@@ -13,46 +13,124 @@ from backend.app.utils.security import get_current_admin
 
 router = APIRouter(prefix="/plans", tags=["Membership Plans"])
 
+OFFICIAL_PLANS = [
+    {
+        "name": "Monthly (Adult Men)",
+        "duration_months": 1,
+        "duration_days": 0,
+        "fee": Decimal("900.00"),
+        "description": "Monthly gym membership for Adult Men (₹900).",
+        "category_tier": "ADULT_MEN"
+    },
+    {
+        "name": "3 Months (Adult Men)",
+        "duration_months": 3,
+        "duration_days": 0,
+        "fee": Decimal("2400.00"),
+        "description": "3 Months gym membership for Adult Men (₹2,400).",
+        "category_tier": "ADULT_MEN"
+    },
+    {
+        "name": "6 Months (Adult Men)",
+        "duration_months": 6,
+        "duration_days": 0,
+        "fee": Decimal("4500.00"),
+        "description": "6 Months gym membership for Adult Men (₹4,500).",
+        "category_tier": "ADULT_MEN"
+    },
+    {
+        "name": "Yearly (Adult Men)",
+        "duration_months": 12,
+        "duration_days": 0,
+        "fee": Decimal("8000.00"),
+        "description": "Annual 12 Months gym membership for Adult Men (₹8,000).",
+        "category_tier": "ADULT_MEN"
+    },
+    {
+        "name": "Monthly (Students & Ladies)",
+        "duration_months": 1,
+        "duration_days": 0,
+        "fee": Decimal("800.00"),
+        "description": "Monthly gym membership for Students and Ladies (₹800).",
+        "category_tier": "STUDENTS_AND_LADIES"
+    },
+    {
+        "name": "3 Months (Students & Ladies)",
+        "duration_months": 3,
+        "duration_days": 0,
+        "fee": Decimal("2200.00"),
+        "description": "3 Months gym membership for Students and Ladies (₹2,200).",
+        "category_tier": "STUDENTS_AND_LADIES"
+    },
+    {
+        "name": "6 Months (Students & Ladies)",
+        "duration_months": 6,
+        "duration_days": 0,
+        "fee": Decimal("4000.00"),
+        "description": "6 Months gym membership for Students and Ladies (₹4,000).",
+        "category_tier": "STUDENTS_AND_LADIES"
+    },
+    {
+        "name": "Yearly (Students & Ladies)",
+        "duration_months": 12,
+        "duration_days": 0,
+        "fee": Decimal("7000.00"),
+        "description": "Annual 12 Months gym membership for Students and Ladies (₹7,000).",
+        "category_tier": "STUDENTS_AND_LADIES"
+    },
+]
+
+def get_applicable_pricing_tier(category: Optional[str], gender: Optional[str]) -> str:
+    """Returns 'STUDENTS_AND_LADIES' or 'ADULT_MEN'."""
+    cat = (category or "").strip().lower()
+    gen = (gender or "").strip().lower()
+    if gen == "female" or "lad" in cat or "women" in cat or "female" in cat:
+        return "STUDENTS_AND_LADIES"
+    if "student" in cat:
+        return "STUDENTS_AND_LADIES"
+    return "ADULT_MEN"
+
+def validate_plan_for_member(category: Optional[str], gender: Optional[str], plan: MembershipPlan) -> None:
+    """Enforces server-side that members only receive the official pricing for their category."""
+    tier = get_applicable_pricing_tier(category, gender)
+    plan_name = plan.name or ""
+    if "Students & Ladies" in plan_name and tier != "STUDENTS_AND_LADIES":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Plan '{plan.name}' is only valid for Students and Ladies. Applicable plans for Adult Men are ₹900 (1M), ₹2,400 (3M), ₹4,500 (6M), ₹8,000 (12M)."
+        )
+    if "Adult Men" in plan_name and tier != "ADULT_MEN":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Plan '{plan.name}' is only valid for Adult Men. Applicable plans for Students and Ladies are ₹800 (1M), ₹2,200 (3M), ₹4,000 (6M), ₹7,000 (12M)."
+        )
+
 def seed_default_plans_if_needed(db: Session):
-    """Seeds standard plans if none exist."""
-    count = db.query(MembershipPlan).count()
-    if count == 0:
-        defaults = [
-            MembershipPlan(
-                name="1 Month Starter",
-                duration_months=1,
-                duration_days=0,
-                fee=Decimal("1500.00"),
-                description="Access to all gym equipment, locker rooms, and general trainer guidance for 1 month.",
+    """Ensures the 8 official Evolution Gym & Fitness plans exist and are active."""
+    for p_def in OFFICIAL_PLANS:
+        existing = db.query(MembershipPlan).filter(MembershipPlan.name == p_def["name"]).first()
+        if existing:
+            existing.fee = p_def["fee"]
+            existing.duration_months = p_def["duration_months"]
+            existing.duration_days = p_def["duration_days"]
+            existing.description = p_def["description"]
+            existing.is_active = True
+        else:
+            db.add(MembershipPlan(
+                name=p_def["name"],
+                duration_months=p_def["duration_months"],
+                duration_days=p_def["duration_days"],
+                fee=p_def["fee"],
+                description=p_def["description"],
                 is_active=True
-            ),
-            MembershipPlan(
-                name="3 Months Quarterly",
-                duration_months=3,
-                duration_days=0,
-                fee=Decimal("4000.00"),
-                description="Quarterly transformation membership with complimentary body composition assessment.",
-                is_active=True
-            ),
-            MembershipPlan(
-                name="6 Months Half-Yearly",
-                duration_months=6,
-                duration_days=0,
-                fee=Decimal("7500.00"),
-                description="Dedicated 6-month pass including steam bath access and personalized diet consultation.",
-                is_active=True
-            ),
-            MembershipPlan(
-                name="12 Months Annual VIP",
-                duration_months=12,
-                duration_days=0,
-                fee=Decimal("13500.00"),
-                description="Best value annual pass with unlimited gym access, all amenities, and fitness tracking.",
-                is_active=True
-            ),
-        ]
-        db.add_all(defaults)
-        db.commit()
+            ))
+    # Deactivate legacy starter plans if any exist without deleting them (to preserve historical records)
+    legacy_plans = ["1 Month Starter", "3 Months Quarterly", "6 Months Half-Yearly", "12 Months Annual VIP"]
+    for old_name in legacy_plans:
+        old_plan = db.query(MembershipPlan).filter(MembershipPlan.name == old_name).first()
+        if old_plan:
+            old_plan.is_active = False
+    db.commit()
 
 @router.get("", response_model=List[MembershipPlanResponse])
 def get_plans(

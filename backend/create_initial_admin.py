@@ -1,5 +1,5 @@
 """
-FitManage Pro — Safe Initial Administrator Account Setup CLI
+Evolution Gym & Fitness Pro — Safe Initial Administrator Account Setup CLI
 """
 import sys
 import os
@@ -14,7 +14,7 @@ from backend.app.utils.security import hash_password
 
 def main():
     print("=" * 60)
-    print("FitManage Pro — Administrator Setup Utility")
+    print("Evolution Gym & Fitness Pro — Administrator Setup Utility")
     print("=" * 60)
     
     db = SessionLocal()

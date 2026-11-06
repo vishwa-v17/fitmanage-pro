@@ -21,7 +21,8 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
   const [mobileNumber, setMobileNumber] = useState('');
   const [email, setEmail] = useState('');
   const [gender, setGender] = useState<'Male' | 'Female' | 'Other'>('Male');
-  const [category, setCategory] = useState<'Student' | 'Adult' | 'Senior' | 'Other'>('Adult');
+  const [category, setCategory] = useState<'Adult' | 'Student' | 'Ladies' | 'Senior' | 'Other'>('Adult');
+  const [pricingTierSelection, setPricingTierSelection] = useState<'Adult Men' | 'Students' | 'Ladies'>('Adult Men');
   const [joiningDate, setJoiningDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [photoUrl, setPhotoUrl] = useState('');
   const [emergencyContact, setEmergencyContact] = useState('');
@@ -40,16 +41,25 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Determine pricing tier
+  const isStudentOrLady = pricingTierSelection === 'Students' || pricingTierSelection === 'Ladies' || gender === 'Female' || category === 'Student' || category === 'Ladies';
+  const activeTierName = isStudentOrLady ? 'STUDENTS_AND_LADIES' : 'ADULT_MEN';
+
+  // Filter plans based on member pricing tier
+  const tierPlans = plans.filter((p) => {
+    if (activeTierName === 'STUDENTS_AND_LADIES') {
+      return p.name.includes('Students & Ladies');
+    }
+    return p.name.includes('Adult Men');
+  });
+  const visiblePlans = tierPlans.length > 0 ? tierPlans : plans;
+
   useEffect(() => {
     if (isOpen) {
       const fetchPlans = async () => {
         try {
           const res = await api.get('/plans');
           setPlans(res.data);
-          if (res.data.length > 0) {
-            setSelectedPlanId(res.data[0].id.toString());
-            setPaymentAmount(res.data[0].fee.toString());
-          }
         } catch (err) {
           console.error('Failed to load plans:', err);
         }
@@ -57,6 +67,38 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
       fetchPlans();
     }
   }, [isOpen]);
+
+  // When visible plans change or open, auto-select corresponding plan
+  useEffect(() => {
+    if (visiblePlans.length > 0) {
+      const currentSelected = visiblePlans.find((p) => p.id.toString() === selectedPlanId);
+      if (!currentSelected) {
+        setSelectedPlanId(visiblePlans[0].id.toString());
+        setPaymentAmount(visiblePlans[0].fee.toString());
+      }
+    }
+  }, [activeTierName, visiblePlans, selectedPlanId]);
+
+  const handleTierChange = (val: 'Adult Men' | 'Students' | 'Ladies') => {
+    setPricingTierSelection(val);
+    if (val === 'Adult Men') {
+      setCategory('Adult');
+      setGender('Male');
+    } else if (val === 'Students') {
+      setCategory('Student');
+    } else if (val === 'Ladies') {
+      setCategory('Ladies');
+      setGender('Female');
+    }
+  };
+
+  const handlePhoneChange = (val: string) => {
+    let cleaned = val.replace(/[^\d+]/g, '');
+    if (cleaned.startsWith('+91')) cleaned = cleaned.slice(3);
+    else if (cleaned.startsWith('91') && cleaned.length > 10) cleaned = cleaned.slice(2);
+    cleaned = cleaned.replace(/\D/g, '').slice(0, 10);
+    setMobileNumber(cleaned);
+  };
 
   // When selected plan changes, auto-update paymentAmount
   const handlePlanChange = (planId: string) => {
@@ -81,16 +123,20 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
       setError('Mobile number is required.');
       return;
     }
+    if (mobileNumber.length !== 10) {
+      setError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
 
     setIsLoading(true);
 
     try {
       const payload: any = {
         full_name: fullName.trim(),
-        mobile_number: mobileNumber.trim(),
+        mobile_number: `+91 ${mobileNumber}`,
         email: email.trim() || null,
         gender,
-        category,
+        category: category === 'Ladies' ? 'Adult' : category,
         joining_date: joiningDate,
         photo_url: photoUrl || null,
         emergency_contact: emergencyContact.trim() || null,
@@ -164,16 +210,22 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Mobile Number <span className="text-rose-500">*</span>
+                  Mobile Number (India) <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="10-digit mobile number"
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500"
-                />
+                <div className="flex rounded-lg shadow-2xs">
+                  <span className="inline-flex items-center px-2.5 text-xs font-semibold text-slate-700 bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg select-none">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="10-digit number e.g. 7760024061"
+                    maxLength={10}
+                    value={mobileNumber}
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-r-lg focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
               </div>
 
               <div>
@@ -190,6 +242,21 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Member Category <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={pricingTierSelection}
+                  onChange={(e: any) => handleTierChange(e.target.value)}
+                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white font-medium"
+                >
+                  <option value="Adult Men">Adult Men (₹900 / ₹2400 / ₹4500 / ₹8000)</option>
+                  <option value="Students">Students (₹800 / ₹2200 / ₹4000 / ₹7000)</option>
+                  <option value="Ladies">Ladies (₹800 / ₹2200 / ₹4000 / ₹7000)</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
                 <select
                   value={gender}
@@ -198,20 +265,6 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
                 >
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
-                <select
-                  value={category}
-                  onChange={(e: any) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white"
-                >
-                  <option value="Adult">Adult</option>
-                  <option value="Student">Student</option>
-                  <option value="Senior">Senior</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
@@ -247,7 +300,7 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
             <div className="flex items-center gap-2">
               <Dumbbell className="w-4 h-4 text-emerald-600" />
               <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Initial Membership Subscription
+                Initial Membership Subscription ({isStudentOrLady ? 'Students & Ladies' : 'Adult Men'})
               </h4>
             </div>
 
@@ -257,12 +310,12 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
                 <select
                   value={selectedPlanId}
                   onChange={(e) => handlePlanChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white"
+                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white font-medium"
                 >
                   <option value="">No Plan (Register Only)</option>
-                  {plans.map((p) => (
+                  {visiblePlans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.duration_months} mo) — ₹{Number(p.fee).toFixed(2)}
+                      {p.name} — ₹{Number(p.fee).toLocaleString('en-IN')}
                     </option>
                   ))}
                 </select>

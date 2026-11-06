@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timezone, timedelta
 from typing import List, Optional
 from decimal import Decimal
@@ -19,8 +20,20 @@ from backend.app.schemas.member import (
 from backend.app.utils.security import get_current_admin
 from backend.app.utils.date_utils import calculate_expiry_date, get_today_local, compute_membership_status
 from backend.app.services.storage_service import storage_service
+from backend.app.routers.plans import validate_plan_for_member
 
 router = APIRouter(prefix="/members", tags=["Members"])
+
+def normalize_phone_number(raw_phone: str) -> str:
+    """Normalizes phone number to standard Indian format '+91 XXXXXXXXXX' preventing duplicate '+91'."""
+    digits = re.sub(r"[^\d]", "", (raw_phone or "").strip())
+    while digits.startswith("9191") and len(digits) >= 12:
+        digits = digits[2:]
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) == 10:
+        return f"+91 {digits}"
+    return raw_phone.strip()
 
 def generate_member_code(db: Session) -> str:
     """Generates unique sequential member code e.g. MEM-0001."""
@@ -28,8 +41,8 @@ def generate_member_code(db: Session) -> str:
     next_id = (last_member.id + 1) if last_member else 1
     return f"MEM-{next_id:04d}"
 
-def generate_receipt_number(db: Session, prefix: str = "FMP-") -> str:
-    """Generates strictly unique sequential receipt number e.g. FMP-2026-0001."""
+def generate_receipt_number(db: Session, prefix: str = "EGF-") -> str:
+    """Generates strictly unique sequential receipt number e.g. EGF-2026-0001."""
     year = get_today_local().year
     gym_settings = db.query(GymSettings).first()
     if gym_settings:
@@ -175,8 +188,12 @@ def create_member(
     Optionally enrolls them in an initial membership plan and records an initial payment in an atomic transaction.
     """
     # Check phone duplicate among non-archived members
+    normalized_phone = normalize_phone_number(member_in.mobile_number)
     existing = db.query(Member).filter(
-        Member.mobile_number == member_in.mobile_number.strip(),
+        or_(
+            Member.mobile_number == normalized_phone,
+            Member.mobile_number == member_in.mobile_number.strip()
+        ),
         Member.is_archived == False
     ).first()
     if existing:
@@ -190,7 +207,7 @@ def create_member(
     new_member = Member(
         member_code=member_code,
         full_name=member_in.full_name.strip(),
-        mobile_number=member_in.mobile_number.strip(),
+        mobile_number=normalized_phone,
         email=member_in.email.lower().strip() if member_in.email else None,
         gender=member_in.gender,
         category=member_in.category,
@@ -210,6 +227,9 @@ def create_member(
             db.rollback()
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Selected membership plan not found")
 
+        # Validate category-specific pricing
+        validate_plan_for_member(member_in.category, member_in.gender, plan)
+
         start_d = member_in.plan_start_date or member_in.joining_date
         expiry_d = calculate_expiry_date(start_d, plan.duration_months, plan.duration_days)
 
@@ -228,7 +248,7 @@ def create_member(
         # Handle initial payment if provided
         if member_in.initial_payment_amount and member_in.initial_payment_amount > 0:
             gym_settings = db.query(GymSettings).first()
-            prefix = gym_settings.receipt_prefix if gym_settings else "FMP-"
+            prefix = gym_settings.receipt_prefix if gym_settings else "EGF-"
             receipt_no = generate_receipt_number(db, prefix)
             
             amount_paid = member_in.initial_payment_amount
@@ -319,9 +339,12 @@ def update_member(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
     if member_in.mobile_number:
-        clean_phone = member_in.mobile_number.strip()
+        clean_phone = normalize_phone_number(member_in.mobile_number)
         existing = db.query(Member).filter(
-            Member.mobile_number == clean_phone,
+            or_(
+                Member.mobile_number == clean_phone,
+                Member.mobile_number == member_in.mobile_number.strip()
+            ),
             Member.id != member_id,
             Member.is_archived == False
         ).first()
@@ -377,6 +400,9 @@ def renew_membership(
     if not plan:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Selected plan not found")
 
+    # Validate category-specific pricing
+    validate_plan_for_member(member.category, member.gender, plan)
+
     # 1. Outstanding balance check for Mode A / Financial Protection
     unresolved_payments = db.query(Payment).filter(
         Payment.member_id == member.id,
@@ -424,7 +450,7 @@ def renew_membership(
     created_payment = None
     if renewal_in.record_payment and renewal_in.amount_paid and renewal_in.amount_paid > 0:
         gym_settings = db.query(GymSettings).first()
-        prefix = gym_settings.receipt_prefix if gym_settings else "FMP-"
+        prefix = gym_settings.receipt_prefix if gym_settings else "EGF-"
         receipt_no = generate_receipt_number(db, prefix)
 
         amount_paid = renewal_in.amount_paid

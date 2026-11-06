@@ -200,13 +200,21 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
     <div className="space-y-6">
       {/* Back button */}
       <div>
-        <Link
-          to="/members"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) {
+              navigate(-1);
+            } else {
+              navigate('/members');
+            }
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors py-1.5 px-3 rounded-lg hover:bg-slate-100 cursor-pointer"
+          aria-label="Back to previous page"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Member Directory</span>
-        </Link>
+          <span>Back</span>
+        </button>
       </div>
 
       {/* Profile Card Header */}
@@ -246,10 +254,14 @@ export const MemberDetail: React.FC<MemberDetailProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 mt-2">
-                <span className="flex items-center gap-1">
+                <a
+                  href={`tel:${member.mobile_number.replace(/[^\d+]/g, '')}`}
+                  className="flex items-center gap-1 hover:text-emerald-600 transition-colors font-medium text-slate-700"
+                  title="Call member"
+                >
                   <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  {member.mobile_number}
-                </span>
+                  <span>{member.mobile_number}</span>
+                </a>
                 {member.email && (
                   <span className="flex items-center gap-1">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />

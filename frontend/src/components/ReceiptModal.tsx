@@ -109,17 +109,27 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ paymentId, isOpen, o
               {/* Gym Branding */}
               <div className="flex items-start justify-between border-b border-slate-200 pb-6">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
-                      <Dumbbell className="w-4 h-4" />
+                  <div className="flex items-center gap-3 mb-1">
+                    <img
+                      src="/logo.png"
+                      alt="Evolution Gym & Fitness Logo"
+                      className="w-12 h-12 rounded-full object-contain border border-slate-200 bg-slate-900 shrink-0"
+                    />
+                    <div>
+                      <h2 className="text-xl font-black tracking-tight text-slate-900">{data.gym_settings?.gym_name || 'Evolution Gym & Fitness'}</h2>
+                      {data.gym_settings?.tagline && (
+                        <p className="text-xs text-slate-500 font-medium italic">{data.gym_settings?.tagline}</p>
+                      )}
                     </div>
-                    <h2 className="text-xl font-black tracking-tight text-slate-900">{data.gym_settings?.gym_name}</h2>
                   </div>
-                  {data.gym_settings?.tagline && (
-                    <p className="text-xs text-slate-500 font-medium italic">{data.gym_settings?.tagline}</p>
-                  )}
-                  <p className="text-xs text-slate-500 mt-2 max-w-xs">{data.gym_settings?.address}</p>
-                  <p className="text-xs text-slate-500">Phone: {data.gym_settings?.contact_phone} | Email: {data.gym_settings?.contact_email}</p>
+                  <p className="text-xs text-slate-500 mt-2 max-w-md">{data.gym_settings?.address}</p>
+                  <p className="text-xs text-slate-500">
+                    Phone:{' '}
+                    <a href={`tel:${data.gym_settings?.contact_phone}`} className="text-emerald-600 hover:text-emerald-700 font-semibold">
+                      {data.gym_settings?.contact_phone}
+                    </a>{' '}
+                    | Email: {data.gym_settings?.contact_email}
+                  </p>
                   {data.gym_settings?.tax_id && (
                     <p className="text-[11px] text-slate-400 mt-0.5">GST/Tax ID: {data.gym_settings?.tax_id}</p>
                   )}

@@ -26,7 +26,7 @@ def get_whatsapp_reminder(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
     settings_obj = db.query(GymSettings).first()
-    gym_name = settings_obj.gym_name if settings_obj else "FitManage Pro Gym"
+    gym_name = settings_obj.gym_name if settings_obj else "Evolution Gym & Fitness"
     default_cc = settings_obj.default_country_code if settings_obj else "+91"
     template = settings_obj.whatsapp_reminder_template if settings_obj else None
 
@@ -60,8 +60,8 @@ def get_email_reminder(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
     settings_obj = db.query(GymSettings).first()
-    gym_name = settings_obj.gym_name if settings_obj else "FitManage Pro Gym"
-    gym_phone = settings_obj.contact_phone if settings_obj else "+91 9876543210"
+    gym_name = settings_obj.gym_name if settings_obj else "Evolution Gym & Fitness"
+    gym_phone = settings_obj.contact_phone if settings_obj else "7760024061"
 
     today = get_today_local()
     enriched = enrich_member_response(member, today)
