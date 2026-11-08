@@ -61,6 +61,17 @@ def root():
         "docs": f"{settings.API_V1_PREFIX}/docs"
     }
 
+@app.get("/ping", include_in_schema=False)
+@app.get(f"{settings.API_V1_PREFIX}/ping", include_in_schema=False)
+def ping_keepalive():
+    """
+    Ultra-lightweight keep-alive endpoint.
+    Does NOT touch the database — responds instantly so external monitors
+    (UptimeRobot, cron-job.org, etc.) can prevent Render free-tier sleep
+    without adding DB load.
+    """
+    return {"ok": True}
+
 @app.get("/health")
 @app.get(f"{settings.API_V1_PREFIX}/health")
 def health_check(db: Session = Depends(get_db)):

@@ -54,38 +54,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }, 3500);
 
+    // Fire-and-forget background ping to wake up Render backend immediately.
+    // This runs even before we know if a token exists so the server is warm
+    // by the time we need to validate the session or the user logs in.
+    api.get('/ping', { timeout: 6000 }).catch(() => {});
+
     const initAuth = async () => {
       try {
         const savedToken = localStorage.getItem('fitmanage_token');
         const savedAdmin = localStorage.getItem('fitmanage_admin');
 
-        // Check initial admin in the background without blocking the UI
-        checkInitialAdmin().catch(() => {});
+        // If no saved token, skip network calls entirely — instant redirect to /login
+        if (!savedToken) {
+          return;
+        }
 
-        if (savedToken) {
-          if (savedAdmin) {
-            try {
-              setAdmin(JSON.parse(savedAdmin));
-            } catch {
-              // Ignore parse error
-            }
-          }
-          // Verify token with backend
+        if (savedAdmin) {
           try {
-            const res = await api.get('/auth/me');
-            if (isMounted) {
-              setAdmin(res.data);
-              localStorage.setItem('fitmanage_admin', JSON.stringify(res.data));
-            }
+            setAdmin(JSON.parse(savedAdmin));
           } catch {
-            if (isMounted) {
-              localStorage.removeItem('fitmanage_token');
-              localStorage.removeItem('fitmanage_admin');
-              setAdmin(null);
-              setToken(null);
-            }
+            // Ignore parse error
           }
         }
+
+        // Verify token with backend (server should be warm from the ping above)
+        try {
+          const res = await api.get('/auth/me');
+          if (isMounted) {
+            setAdmin(res.data);
+            localStorage.setItem('fitmanage_admin', JSON.stringify(res.data));
+          }
+        } catch {
+          if (isMounted) {
+            localStorage.removeItem('fitmanage_token');
+            localStorage.removeItem('fitmanage_admin');
+            setAdmin(null);
+            setToken(null);
+          }
+        }
+
+        // Check initial admin status in the background (non-blocking)
+        checkInitialAdmin().catch(() => {});
       } catch (err) {
         console.error('initAuth error:', err);
       } finally {

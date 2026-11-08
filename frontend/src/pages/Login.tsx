@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Dumbbell, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, Loader2 } from 'lucide-react';
+import { Dumbbell, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, Loader2, Wifi } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -9,8 +9,10 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isWakingUp, setIsWakingUp] = useState(false);
+  const [backendReady, setBackendReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noAdminConfigured, setNoAdminConfigured] = useState(false);
+  const warmupDone = useRef(false);
 
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -21,19 +23,41 @@ export const Login: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
+  // Pre-warm the Render backend the moment the login page opens.
+  // We silently ping /ping (no DB hit) repeatedly until the server responds,
+  // which wakes it up BEFORE the admin types their password.
   useEffect(() => {
+    if (warmupDone.current) return;
+    warmupDone.current = true;
     let isMounted = true;
-    const checkAdmin = async () => {
+
+    const warmup = async () => {
+      const maxAttempts = 8;
+      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        if (!isMounted) return;
+        try {
+          await api.get('/ping', { timeout: 6000 });
+          if (isMounted) setBackendReady(true);
+          break;
+        } catch {
+          // Server still sleeping — wait 2s and retry silently
+          if (attempt < maxAttempts - 1) await delay(2000);
+        }
+      }
+      // Also fetch admin status once backend wakes up
       try {
-        const res = await api.get('/auth/check-initial');
+        const res = await api.get('/auth/check-initial', { timeout: 8000 });
         if (isMounted && !res.data.has_admin) {
           setNoAdminConfigured(true);
         }
       } catch {
-        // Fallback
+        // ignore
       }
     };
-    checkAdmin();
+
+    warmup();
+
     return () => {
       isMounted = false;
     };
@@ -47,7 +71,7 @@ export const Login: React.FC = () => {
 
     const wakeTimer = setTimeout(() => {
       setIsWakingUp(true);
-    }, 3500);
+    }, 4000);
 
     try {
       const res = await api.post('/auth/login', {
@@ -59,8 +83,10 @@ export const Login: React.FC = () => {
       navigate('/');
     } catch (err: any) {
       console.error('Login failed:', err);
-      if (err.response?.status === 404) {
-        setError('Backend API endpoint not reached. If you have not created your admin account yet, click "Create Admin Account" below.');
+      if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+        setError('Server is taking too long to respond. The backend may be waking up — please wait 15–20 seconds and try again.');
+      } else if (err.response?.status === 404) {
+        setError('Backend API not reachable. If you have not created your admin account yet, click "Create Admin Account" below.');
       } else {
         setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
       }
@@ -123,9 +149,28 @@ export const Login: React.FC = () => {
 
         {/* Login Card */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8">
-          <div className="mb-6">
-            <h3 className="text-lg font-bold text-white">Administrator Login</h3>
-            <p className="text-xs text-slate-400 mt-1">Sign in with your registered gym owner email and password.</p>
+          <div className="mb-6 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-lg font-bold text-white">Administrator Login</h3>
+              <p className="text-xs text-slate-400 mt-1">Sign in with your registered gym owner email and password.</p>
+            </div>
+            {/* Backend status indicator */}
+            <div
+              title={backendReady ? 'Server is ready' : 'Connecting to server…'}
+              className="flex items-center gap-1.5 shrink-0 mt-0.5"
+            >
+              {backendReady ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow shadow-emerald-400/50" />
+                  <span className="text-[10px] text-emerald-400 font-semibold">Server Ready</span>
+                </>
+              ) : (
+                <>
+                  <Loader2 className="w-3 h-3 text-amber-400 animate-spin" />
+                  <span className="text-[10px] text-amber-400 font-semibold">Connecting…</span>
+                </>
+              )}
+            </div>
           </div>
 
           {error && (
