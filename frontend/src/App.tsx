@@ -47,8 +47,30 @@ const ProtectedLayout: React.FC<{
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4 relative overflow-hidden">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <div className="inline-flex items-center justify-center mb-4">
+            <img
+              src="/logo.png"
+              alt="Evolution Gym & Fitness"
+              className="w-20 h-20 object-contain rounded-full shadow-2xl shadow-emerald-500/20 border-2 border-emerald-500/30 bg-slate-950 p-0.5 animate-pulse"
+            />
+          </div>
+          <div className="flex items-center gap-2.5 text-emerald-400 font-semibold mb-2">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-sm">Connecting to Evolution Gym &amp; Fitness...</span>
+          </div>
+          <p className="text-xs text-slate-400 max-w-xs">
+            Verifying your session. Please wait a moment.
+          </p>
+          <a
+            href="/login"
+            className="mt-6 text-xs text-slate-400 hover:text-emerald-400 underline transition-colors"
+          >
+            Go to Login
+          </a>
+        </div>
       </div>
     );
   }

@@ -23,19 +23,32 @@ export const RegisterAdmin: React.FC = () => {
       return;
     }
 
+    let isMounted = true;
+    const safetyTimer = setTimeout(() => {
+      if (isMounted) setIsChecking(false);
+    }, 4000);
+
     const checkLockStatus = async () => {
       try {
         const res = await api.get('/auth/check-initial');
-        if (res.data.has_admin) {
+        if (isMounted && res.data.has_admin) {
           setIsLocked(true);
         }
       } catch (err) {
         console.error('Failed to check admin status:', err);
       } finally {
-        setIsChecking(false);
+        if (isMounted) {
+          setIsChecking(false);
+          clearTimeout(safetyTimer);
+        }
       }
     };
     checkLockStatus();
+
+    return () => {
+      isMounted = false;
+      clearTimeout(safetyTimer);
+    };
   }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {

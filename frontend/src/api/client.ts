@@ -1,7 +1,20 @@
 import axios from 'axios';
 
+const PRODUCTION_API_URL = 'https://fitmanage-backend-q82p.onrender.com/api';
+
 const getBaseUrl = (): string => {
-  let url = (import.meta.env.VITE_API_URL || '/api').trim();
+  let url = (import.meta.env.VITE_API_URL || '').trim();
+  if (!url) {
+    // If running in production browser (not localhost), point directly to deployed Render backend
+    if (
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      return PRODUCTION_API_URL;
+    }
+    return '/api';
+  }
   if (url.startsWith('http')) {
     url = url.replace(/\/+$/, ''); // Strip trailing slash
     if (!url.endsWith('/api')) {
@@ -13,6 +26,7 @@ const getBaseUrl = (): string => {
 
 const api = axios.create({
   baseURL: getBaseUrl(),
+  timeout: 25000, // 25s timeout to support Render cold-starts while avoiding infinite hangs
   withCredentials: true, // Send and receive HttpOnly cookies
 });
 

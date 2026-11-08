@@ -8,6 +8,7 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noAdminConfigured, setNoAdminConfigured] = useState(false);
 
@@ -21,10 +22,11 @@ export const Login: React.FC = () => {
   }, [isAuthenticated, navigate]);
 
   useEffect(() => {
+    let isMounted = true;
     const checkAdmin = async () => {
       try {
         const res = await api.get('/auth/check-initial');
-        if (!res.data.has_admin) {
+        if (isMounted && !res.data.has_admin) {
           setNoAdminConfigured(true);
         }
       } catch {
@@ -32,12 +34,20 @@ export const Login: React.FC = () => {
       }
     };
     checkAdmin();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setIsWakingUp(false);
     setError(null);
+
+    const wakeTimer = setTimeout(() => {
+      setIsWakingUp(true);
+    }, 3500);
 
     try {
       const res = await api.post('/auth/login', {
@@ -55,7 +65,9 @@ export const Login: React.FC = () => {
         setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
       }
     } finally {
+      clearTimeout(wakeTimer);
       setIsLoading(false);
+      setIsWakingUp(false);
     }
   };
 
@@ -167,7 +179,7 @@ export const Login: React.FC = () => {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                  <span>Verifying Credentials...</span>
+                  <span>{isWakingUp ? 'Waking up backend server...' : 'Verifying Credentials...'}</span>
                 </>
               ) : (
                 <>

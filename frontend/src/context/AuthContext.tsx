@@ -45,36 +45,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    const initAuth = async () => {
-      setIsLoading(true);
-      await checkInitialAdmin();
-      const savedToken = localStorage.getItem('fitmanage_token');
-      const savedAdmin = localStorage.getItem('fitmanage_admin');
+    let isMounted = true;
 
-      if (savedToken) {
-        if (savedAdmin) {
+    // Safety fallback: Never keep the app in loading state for more than 3.5 seconds
+    const safetyTimer = setTimeout(() => {
+      if (isMounted) {
+        setIsLoading(false);
+      }
+    }, 3500);
+
+    const initAuth = async () => {
+      try {
+        const savedToken = localStorage.getItem('fitmanage_token');
+        const savedAdmin = localStorage.getItem('fitmanage_admin');
+
+        // Check initial admin in the background without blocking the UI
+        checkInitialAdmin().catch(() => {});
+
+        if (savedToken) {
+          if (savedAdmin) {
+            try {
+              setAdmin(JSON.parse(savedAdmin));
+            } catch {
+              // Ignore parse error
+            }
+          }
+          // Verify token with backend
           try {
-            setAdmin(JSON.parse(savedAdmin));
+            const res = await api.get('/auth/me');
+            if (isMounted) {
+              setAdmin(res.data);
+              localStorage.setItem('fitmanage_admin', JSON.stringify(res.data));
+            }
           } catch {
-            // Ignore parse error
+            if (isMounted) {
+              localStorage.removeItem('fitmanage_token');
+              localStorage.removeItem('fitmanage_admin');
+              setAdmin(null);
+              setToken(null);
+            }
           }
         }
-        // Verify token with backend
-        try {
-          const res = await api.get('/auth/me');
-          setAdmin(res.data);
-          localStorage.setItem('fitmanage_admin', JSON.stringify(res.data));
-        } catch {
-          localStorage.removeItem('fitmanage_token');
-          localStorage.removeItem('fitmanage_admin');
-          setAdmin(null);
-          setToken(null);
+      } catch (err) {
+        console.error('initAuth error:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+          clearTimeout(safetyTimer);
         }
       }
-      setIsLoading(false);
     };
 
     initAuth();
+
+    return () => {
+      isMounted = false;
+      clearTimeout(safetyTimer);
+    };
   }, []);
 
   const login = (newToken: string, adminData: Admin) => {
