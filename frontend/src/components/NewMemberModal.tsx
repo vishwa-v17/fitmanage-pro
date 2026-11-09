@@ -159,7 +159,16 @@ export const NewMemberModal: React.FC<NewMemberModalProps> = ({
       onClose();
     } catch (err: any) {
       console.error('Create member failed:', err);
-      setError(err.response?.data?.detail || 'Failed to register member. Please check form details.');
+      const detail = err.response?.data?.detail;
+      if (typeof detail === 'string') {
+        setError(detail);
+      } else if (Array.isArray(detail)) {
+        setError(detail.map((d: any) => `${d.loc ? d.loc.slice(-1)[0] : 'field'}: ${d.msg}`).join(', '));
+      } else if (err.message?.includes('Network Error')) {
+        setError('Network Error / Server is restarting or database connection failed. Please check Neon database tables.');
+      } else {
+        setError(err.message || 'Failed to register member. Please check form details.');
+      }
     } finally {
       setIsLoading(false);
     }

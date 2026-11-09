@@ -52,6 +52,26 @@ app.include_router(reminders.router, prefix=settings.API_V1_PREFIX)
 app.include_router(settings_router.router, prefix=settings.API_V1_PREFIX)
 app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """
+    Ensures that unexpected server errors always carry CORS headers
+    and return actionable error details instead of a silent browser CORS block.
+    """
+    import traceback
+    print(f"CRITICAL BACKEND ERROR: {traceback.format_exc()}")
+    origin = request.headers.get("origin", "*")
+    response = JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": f"Database / Server error: {str(exc)}"}
+    )
+    if origin:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Allow-Methods"] = "*"
+        response.headers["Access-Control-Allow-Headers"] = "*"
+    return response
+
 @app.get("/")
 def root():
     return {
